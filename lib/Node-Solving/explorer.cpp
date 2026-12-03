@@ -1,5 +1,8 @@
+#include "robot_pins.h"
 #include "explorer.h"
 #include "tof.h"
+#include "imu.h"
+#include "portal.h"
 #include "pidstraight.h"
 #include "pidrotate.h"
 #include <queue>
@@ -19,16 +22,16 @@ void Explorer::explore() {
     // Calculations
     std::vector<int> bestPath = fastestRunAStar(0, center_node_id); // std::vector<int> bestPath = fastestRunAStar(0, beacon_node_id);
     //smart_delay(10000);
-    Serial1.print("---------------");
-    Serial1.print("Shortest Path: ");
+    Serial.print("---------------");
+    Serial.print("Shortest Path: ");
     for(int i = 0; i < bestPath.size(); i++) {
-        Serial1.print(bestPath[i]);
-        Serial1.print(" -> ");
+        Serial.print(bestPath[i]);
+        Serial.print(" -> ");
     }
-    Serial1.println("");
+    Serial.println("");
     std::vector<Instruction> instructionsToFinal = buildFastestInstructions(bestPath);
     
-    Serial1.print("---------------");
+    Serial.print("---------------");
     std::vector<Instruction> reverseInstructionsToFinal;
     for(auto it = instructionsToFinal.rbegin(); it != instructionsToFinal.rend(); ++it) {
         Instruction instr = *it;
@@ -39,12 +42,12 @@ void Explorer::explore() {
                     InstructionType::ROTATE_RELATIVE,
                     (instr.value * -1)
                 });
-                Serial1.print("Type: Relative | Value: "); Serial1.println(instr.value);
+                Serial.print("Type: Relative | Value: "); Serial.println(instr.value);
                 break;
             
             case InstructionType::FORWARD:
                 reverseInstructionsToFinal.push_back(instr);
-                Serial1.print("Type: Forward | Value: "); Serial1.println(instr.value);
+                Serial.print("Type: Forward | Value: "); Serial.println(instr.value);
                 break;
         }
     }
@@ -59,7 +62,7 @@ void Explorer::explore() {
         while(true) {
             if(front() < 60 && front() > 0) {
                 hand = true;
-                Serial1.println("Hand Found");
+                Serial.println("Hand Found");
                 digitalWrite(LED_BUILTIN, LOW);
             }
             if ((front() > 100) && (hand == true)) {
@@ -127,47 +130,54 @@ void Explorer::explore() {
 
 }
 
+extern Explorer explorer;
+
 void smart_delay(int ms) {
     unsigned long start = millis();
+    unsigned long lastPortal = 0;
     while (millis() - start < (unsigned long)ms) {
-        //distancePrint();
-        left();
-        front();
-        right();
-
+        int leftMm = left();
+        int frontMm = front();
+        int rightMm = right();
+        if (millis() - lastPortal >= 50) {
+            lastPortal = millis();
+            portalPublish(leftMm, frontMm, rightMm, angle(),
+                          explorer.state.current_node_id, explorer.state.x, explorer.state.y,
+                          static_cast<int>(explorer.state.heading));
+        }
         delay(1);
     }
 }
 
 void Explorer::exploreFromNode(int node_id, Direction heading_to_parent) {
     //smart_delay(25);
-    Serial1.print("----- Node: ");
-    Serial1.print(node_id);
+    Serial.print("----- Node: ");
+    Serial.print(node_id);
     std::vector<Direction> exits = readExits();
-    Serial1.print(" [Size: ");
-    Serial1.print(exits.size());
+    Serial.print(" [Size: ");
+    Serial.print(exits.size());
     if(exits.size() > 1) {
-        Serial1.print("] [First Checked: ");
-        Serial1.print(static_cast<int>(exits[0]));
-        Serial1.print("] [Second Checked: ");
-        Serial1.print(static_cast<int>(exits[1]));
-        Serial1.print("]");
-        Serial1.println(" -----");
+        Serial.print("] [First Checked: ");
+        Serial.print(static_cast<int>(exits[0]));
+        Serial.print("] [Second Checked: ");
+        Serial.print(static_cast<int>(exits[1]));
+        Serial.print("]");
+        Serial.println(" -----");
     }
     //smart_delay(25);
     for (Direction dir : exits) {
-        Serial1.print("Test Facing: ");
-        Serial1.println(static_cast<int>(dir));
+        Serial.print("Test Facing: ");
+        Serial.println(static_cast<int>(dir));
         // skip if we already have an edge in this direction
         bool alreadyExplored = false;
         for (auto& [id, node] : graph.nodes) {
-            Serial1.print("Node "); Serial1.println(id);
+            Serial.print("Node "); Serial.println(id);
             for (auto& edge : node.edges) {
-                Serial1.print("  -> Node "); Serial1.print(edge.to_node_id);
-                Serial1.print(" ("); 
-                Serial1.print(static_cast<int>(edge.departure_direction)); 
-                Serial1.println(")");
-                Serial1.print(" cost: "); Serial1.println(edge.cost);
+                Serial.print("  -> Node "); Serial.print(edge.to_node_id);
+                Serial.print(" ("); 
+                Serial.print(static_cast<int>(edge.departure_direction)); 
+                Serial.println(")");
+                Serial.print(" cost: "); Serial.println(edge.cost);
             }
         }
         for (auto& edge : graph.nodes[node_id].edges) {
@@ -179,10 +189,10 @@ void Explorer::exploreFromNode(int node_id, Direction heading_to_parent) {
         if (alreadyExplored) continue;
 
         // face the exit direction
-        Serial1.print("Actual Facing: ");
-        Serial1.println(static_cast<int>(exits[0]));
+        Serial.print("Actual Facing: ");
+        Serial.println(static_cast<int>(exits[0]));
         faceDirection(dir);
-        // Serial1.println(static_cast<int>(dir));
+        // Serial.println(static_cast<int>(dir));
 
         //Gets instructions to next node
         std::vector<Instruction> instructions;
@@ -212,78 +222,71 @@ void Explorer::exploreFromNode(int node_id, Direction heading_to_parent) {
 
 
         // add edges in both directions
-        Serial1.print("Adding Edges Home Node: ");
-        Serial1.print(node_id);
-        Serial1.print("| HEADING: ");
-        Serial1.println(static_cast<int>(oppositeDirection(state.heading)));
+        Serial.print("Adding Edges Home Node: ");
+        Serial.print(node_id);
+        Serial.print("| HEADING: ");
+        Serial.println(static_cast<int>(oppositeDirection(state.heading)));
         graph.addEdge(node_id, next_node_id, dir, instructions, cost);
-        Serial1.print("GRAPH_EDGE,");
-        Serial1.print(node_id);
-        Serial1.print(",");
-        Serial1.print(next_node_id);
-        Serial1.print(",");
-        Serial1.println(cost, 2);
+        char edgeLine[80];
+        snprintf(edgeLine, sizeof(edgeLine), "GRAPH_EDGE,%d,%d,%.2f", node_id, next_node_id, (double)cost);
+        portalLog(edgeLine);
         Direction parent_heading = oppositeDirection(state.heading);
         graph.addEdge(next_node_id, node_id, oppositeDirection(state.heading), reverseInstructions, cost);
-        Serial1.print("GRAPH_EDGE,");
-        Serial1.print(next_node_id);
-        Serial1.print(",");
-        Serial1.print(node_id);
-        Serial1.print(",");
-        Serial1.println(cost, 2);
-        Serial1.print("Discovered New Node?: ");
-        Serial1.println(discoveredNewNode);
+        snprintf(edgeLine, sizeof(edgeLine), "GRAPH_EDGE,%d,%d,%.2f", next_node_id, node_id, (double)cost);
+        portalLog(edgeLine);
+        Serial.print("Discovered New Node?: ");
+        Serial.println(discoveredNewNode);
         if (discoveredNewNode) {
             // recurse into new node
             if (center_node_id == 0) {
-                Serial1.print("Home Node: ");
-                Serial1.print(node_id);
-                Serial1.print("| HEADING: ");
-                Serial1.println(static_cast<int>(parent_heading));
+                Serial.print("Home Node: ");
+                Serial.print(node_id);
+                Serial.print("| HEADING: ");
+                Serial.println(static_cast<int>(parent_heading));
                 exploreFromNode(next_node_id, parent_heading);
             }
             
             
-            Serial1.print("Leaving That Node: ");
-            Serial1.print(node_id);
-            Serial1.print("| HEADING: ");
-            Serial1.println(static_cast<int>(parent_heading));
+            Serial.print("Leaving That Node: ");
+            Serial.print(node_id);
+            Serial.print("| HEADING: ");
+            Serial.println(static_cast<int>(parent_heading));
             faceDirection(parent_heading);
         } else {
             faceDirection(oppositeDirection(state.heading));
         }
-        Serial1.println("");
-        Serial1.print("----- Final Position: (");
-        Serial1.print(state.x);
-        Serial1.print(", ");
-        Serial1.print(state.y);
-        Serial1.print(") HEADING: ");
-        Serial1.print(static_cast<int>(state.heading));
-        Serial1.println(" -----");
+        Serial.println("");
+        Serial.print("----- Final Position: (");
+        Serial.print(state.x);
+        Serial.print(", ");
+        Serial.print(state.y);
+        Serial.print(") HEADING: ");
+        Serial.print(static_cast<int>(state.heading));
+        Serial.println(" -----");
 
 
         // backtrack to current node
         executeInstructions(reverseInstructions);
         state.current_node_id = node_id;
     }
-    Serial1.print("Escaping Node: ");
-    Serial1.println(node_id);
+    Serial.print("Escaping Node: ");
+    Serial.println(node_id);
 }
 
 
 std::vector<Direction> Explorer::readExits() {
     std::vector<Direction> exits;
 
-    // Serial1.print("* Left: ");
-    // Serial1.print(left());
-    // Serial1.print("| Front: ");
-    // Serial1.print(front());
-    // Serial1.print("| Right: ");
-    // Serial1.println(right());
+    // Serial.print("* Left: ");
+    // Serial.print(left());
+    // Serial.print("| Front: ");
+    // Serial.print(front());
+    // Serial.print("| Right: ");
+    // Serial.println(right());
 
     // front is current heading
     if (front() > WALL_THRESHOLD_MM) {
-        // Serial1.println(static_cast<int>(state.heading));
+        // Serial.println(static_cast<int>(state.heading));
         exits.push_back(state.heading);
     }
 
@@ -291,7 +294,7 @@ std::vector<Direction> Explorer::readExits() {
     // left is 90 degrees CCW
     Direction leftDir = static_cast<Direction>((static_cast<int>(state.heading) + 3) % 4);
     if (left() > WALL_THRESHOLD_MM) {
-        // Serial1.println(static_cast<int>(leftDir));
+        // Serial.println(static_cast<int>(leftDir));
         exits.push_back(leftDir);
     }
 
@@ -299,7 +302,7 @@ std::vector<Direction> Explorer::readExits() {
     // right is 90 degrees CW
     Direction rightDir = static_cast<Direction>((static_cast<int>(state.heading) + 1) % 4);
     if (right() > WALL_THRESHOLD_MM) {
-        // Serial1.println(static_cast<int>(rightDir));
+        // Serial.println(static_cast<int>(rightDir));
         exits.push_back(rightDir);
     }
 
@@ -312,7 +315,7 @@ void Explorer::executeInstructions(const std::vector<Instruction>& instructions)
     for (const auto& instr : instructions) {
         switch (instr.type) {
             case InstructionType::FORWARD:
-                Serial1.println("Reverse (Forward)");
+                Serial.println("Reverse (Forward)");
                 pidForward(instr.value * CELL_SIZE_MM, isTof);
                 updatePosition(instr.value);
                 break;
@@ -328,14 +331,14 @@ void Explorer::executeInstructions(const std::vector<Instruction>& instructions)
                 } 
                 break;
         } 
-        Serial1.println("");
-        Serial1.print("----- Position: (");
-        Serial1.print(state.x);
-        Serial1.print(", ");
-        Serial1.print(state.y);
-        Serial1.print(") HEADING: ");
-        Serial1.print(static_cast<int>(state.heading));
-        Serial1.println(" -----");
+        Serial.println("");
+        Serial.print("----- Position: (");
+        Serial.print(state.x);
+        Serial.print(", ");
+        Serial.print(state.y);
+        Serial.print(") HEADING: ");
+        Serial.print(static_cast<int>(state.heading));
+        Serial.println(" -----");
         //smart_delay(250);
     }
 }
@@ -383,18 +386,18 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
 
     while (true) {
         // move one cell forward
-        Serial1.println("");
-        Serial1.print("----- Position: (");
-        Serial1.print(state.x);
-        Serial1.print(", ");
-        Serial1.print(state.y);
-        Serial1.print(") HEADING: ");
-        Serial1.print(static_cast<int>(state.heading));
-        Serial1.println(" -----");
-        // Serial1.println("Before Moves (1): ");
+        Serial.println("");
+        Serial.print("----- Position: (");
+        Serial.print(state.x);
+        Serial.print(", ");
+        Serial.print(state.y);
+        Serial.print(") HEADING: ");
+        Serial.print(static_cast<int>(state.heading));
+        Serial.println(" -----");
+        // Serial.println("Before Moves (1): ");
         // readExits();
         //smart_delay(500);
-        // Serial1.println("Before Moves (2): ");
+        // Serial.println("Before Moves (2): ");
         // readExits(1000);
         
         bool isCentered = false;
@@ -402,15 +405,15 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
         if ((state.x == 7 || state.x == 8) && (state.y == 7 || state.y == 8)) {
             isCentered = true;
         } else {
-            Serial1.print("Left: "); Serial1.print(left()); Serial1.print(" | Front: "); Serial1.print(front()); Serial1.print(" | Right: "); Serial1.println(right());
+            Serial.print("Left: "); Serial.print(left()); Serial.print(" | Front: "); Serial.print(front()); Serial.print(" | Right: "); Serial.println(right());
             if (front() > WALL_THRESHOLD_MM) {
-                Serial1.println("Move forward");
+                Serial.println("Move forward");
                 pidForward(CELL_SIZE_MM, isTof);
                 updatePosition(1);
                 steps++;
                 out_instructions.push_back({InstructionType::FORWARD, 1});
             } else if (right() > WALL_THRESHOLD_MM) {
-                Serial1.println("Move right");
+                Serial.println("Move right");
                 pidRotate(-90);
                 state.heading = static_cast<Direction>((static_cast<int>(state.heading) + 1) % 4);
                 smart_delay(25);
@@ -420,7 +423,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
                 out_instructions.push_back({InstructionType::ROTATE_RELATIVE, -90});
                 out_instructions.push_back({InstructionType::FORWARD, 1});
             } else {
-                Serial1.println("Move left");
+                Serial.println("Move left");
                 pidRotate(90);
                 state.heading = static_cast<Direction>((static_cast<int>(state.heading) + 3) % 4);
                 smart_delay(25);
@@ -430,7 +433,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
                 out_instructions.push_back({InstructionType::ROTATE_RELATIVE, 90});
                 out_instructions.push_back({InstructionType::FORWARD, 1});
             }
-            // Serial1.print("Left: "); Serial1.print(left()); Serial1.print(" | Front: "); Serial1.print(front()); Serial1.print(" | Right: "); Serial1.println(right());
+            // Serial.print("Left: "); Serial.print(left()); Serial.print(" | Front: "); Serial.print(front()); Serial.print(" | Right: "); Serial.println(right());
             
             // std::vector<Direction> forks;
 
@@ -496,7 +499,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
             // {
             //     if (forks[i] == state.heading && front() > WALL_THRESHOLD_MM)
             //     {
-            //         Serial1.println("Move forward");
+            //         Serial.println("Move forward");
             //         pidForward(CELL_SIZE_MM, isTof);
             //         updatePosition(1);
             //         steps++;
@@ -504,7 +507,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
             //     }
             //     else if (forks[i] == static_cast<Direction>((static_cast<int>(state.heading) + 1) % 4)  && right() > WALL_THRESHOLD_MM)
             //     {
-            //         Serial1.println("Move right");
+            //         Serial.println("Move right");
             //         pidRotate(-90);
             //         state.heading = static_cast<Direction>((static_cast<int>(state.heading) + 1) % 4);
             //         smart_delay(25);
@@ -516,7 +519,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
             //     }
             //     else if(forks[i] == static_cast<Direction>((static_cast<int>(state.heading) + 3) % 4)  && left() > WALL_THRESHOLD_MM)
             //     {
-            //         Serial1.println("Move left");
+            //         Serial.println("Move left");
             //         pidRotate(90);
             //         state.heading = static_cast<Direction>((static_cast<int>(state.heading) + 3) % 4);
             //         smart_delay(25);
@@ -533,11 +536,11 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
 
         // check if this position is already known;
         //smart_delay(25);
-        // Serial1.print("After Moves: ");
+        // Serial.print("After Moves: ");
         std::vector<Direction> exits = readExits();
         if (isKnownPosition(state.x, state.y)) {
             state.current_node_id = positionMap[positionKey(state.x, state.y)];
-            Serial1.println("Known Position");
+            Serial.println("Known Position");
             break;
         }
 
@@ -554,7 +557,7 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
 
 
         // check if we've reached a junction (more than one exit)
-        Serial1.print("Left: "); Serial1.print(left()); Serial1.print("Front: "); Serial1.print(front()); Serial1.print("Right: "); Serial1.println(right()); 
+        Serial.print("Left: "); Serial.print(left()); Serial.print("Front: "); Serial.print(front()); Serial.print("Right: "); Serial.println(right()); 
         bool isDeadEnd = exits.empty();
         if (isDeadEnd) {
             pidRotate(180);
@@ -562,8 +565,8 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
             pidForward(60);
             pidRotate(180);
         }
-        Serial1.print("Exit Sizes: ");
-        Serial1.println(exits.size());
+        Serial.print("Exit Sizes: ");
+        Serial.println(exits.size());
         bool isJunction = exits.size() > 1;
         
         // bool beaconDetected = false;
@@ -581,19 +584,16 @@ int Explorer::traverseCorridor(Direction dir, std::vector<Instruction>& out_inst
 
         if (isJunction || isDeadEnd || isTripped || isCentered) {
             int key = positionKey(state.x, state.y);
-            Serial1.println(key);
+            Serial.println(key);
             if (positionMap.count(key) > 0) {
                 state.current_node_id = positionMap[key];
                 out_discoveredNewNode = false;
             }
             else {
                 int new_id = graph.addNode(state.x, state.y);
-                Serial1.print("GRAPH_NODE,");
-                Serial1.print(new_id);
-                Serial1.print(",");
-                Serial1.print(state.x);
-                Serial1.print(",");
-                Serial1.println(state.y);
+                char nodeLine[64];
+                snprintf(nodeLine, sizeof(nodeLine), "GRAPH_NODE,%d,%d,%d", new_id, state.x, state.y);
+                portalLog(nodeLine);
                 positionMap[positionKey(state.x, state.y)] = new_id;
                 state.current_node_id = new_id;
                 // if (beaconDetected) {
@@ -634,16 +634,16 @@ void Explorer::faceDirection(Direction d) {
 }
 
 void Explorer::publishState() {
-    Serial1.print("BOT_STATE,");
-    Serial1.print(state.x);
-    Serial1.print(",");
-    Serial1.print(state.y);
-    Serial1.print(",");
-    Serial1.print(angle(), 1);
-    Serial1.print(",");
-    Serial1.print(static_cast<int>(state.heading));
-    Serial1.print(",");
-    Serial1.println(state.current_node_id);
+    Serial.print("BOT_STATE,");
+    Serial.print(state.x);
+    Serial.print(",");
+    Serial.print(state.y);
+    Serial.print(",");
+    Serial.print(angle(), 1);
+    Serial.print(",");
+    Serial.print(static_cast<int>(state.heading));
+    Serial.print(",");
+    Serial.println(state.current_node_id);
 }
 
 

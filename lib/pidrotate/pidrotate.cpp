@@ -1,4 +1,6 @@
+#include "robot_pins.h"
 #include "pidrotate.h"
+#include "portal_state.h"
 
 double Kp = 6.0;
 double Ki = 0.5;
@@ -10,10 +12,10 @@ void pidRotate(double turn_angle) {
 
 void turnTo(double goal_angle) {
     double error = goal_angle - angle();
-    // Serial1.print("Initial Angle:");
-    // Serial1.println(angle());
-    // Serial1.print("Goal Angle:");
-    // Serial1.println(goal_angle);
+    // Serial.print("Initial Angle:");
+    // Serial.println(angle());
+    // Serial.print("Goal Angle:");
+    // Serial.println(goal_angle);
     if (error > 180)  error -= 360;
     if (error < -180) error += 360;
 
@@ -23,17 +25,18 @@ void turnTo(double goal_angle) {
     double startTime = micros();
 
     while (true) {
+        portalService();
         // 1. Reached goal
         if (abs(error) <= 1.0) {
             setRightPWM(0); setLeftPWM(0);
-            // Serial1.println("turnTo: done");
+            // Serial.println("turnTo: done");
             return;
         }
 
         // 2. Timeout only — no encoder stall detection
         if (micros() - startTime > 5e6) {
             setRightPWM(0); setLeftPWM(0);
-            Serial1.println("turnTo: stall");
+            Serial.println("turnTo: stall");
             return;
         }
 

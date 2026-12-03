@@ -1,10 +1,12 @@
+#include "robot_pins.h"
 #include "tof.h"
+#include "portal_state.h"
 #include <Wire.h>
 #include <VL53L1X.h>
 
-#define PIN_FRONT_XSHUT 2
-#define PIN_LEFT_XSHUT  4
-#define PIN_RIGHT_XSHUT 3
+#define PIN_FRONT_XSHUT PIN_TOF_FRONT_XSHUT
+#define PIN_LEFT_XSHUT  PIN_TOF_LEFT_XSHUT
+#define PIN_RIGHT_XSHUT PIN_TOF_RIGHT_XSHUT
 
 VL53L1X tofFront;
 VL53L1X tofLeft;
@@ -28,7 +30,6 @@ uint8_t tofSetupCount = 0;
 
 static void debugLine(const String &message) {
     Serial.println(message);
-    Serial1.println(message);
 }
 
 static void initSensor(VL53L1X &sensor, uint8_t address, const char* name) {
@@ -131,6 +132,20 @@ int16_t readSensor(VL53L1X &sensor, int16_t &last, SensorDebugState &debugState,
     return last;
 }
 
-int16_t front() { return readSensor(tofFront, frontLast, frontDebug, "Front"); }
-int16_t left()  { return readSensor(tofLeft,  leftLast,  leftDebug,  "Left"); }
-int16_t right() { return readSensor(tofRight, rightLast, rightDebug, "Right"); }
+int16_t front() {
+    int16_t mm = readSensor(tofFront, frontLast, frontDebug, "Front");
+    portalSetFront(mm);
+    return mm;
+}
+
+int16_t left() {
+    int16_t mm = readSensor(tofLeft, leftLast, leftDebug, "Left");
+    portalSetLeft(mm);
+    return mm;
+}
+
+int16_t right() {
+    int16_t mm = readSensor(tofRight, rightLast, rightDebug, "Right");
+    portalSetRight(mm);
+    return mm;
+}

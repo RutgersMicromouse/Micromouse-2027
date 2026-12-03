@@ -1,6 +1,9 @@
+#include "robot_pins.h"
 #include "pidstraighttof.h"
 #include "pidstraight.h"
 #include "tof.h"
+#include "portal_state.h"
+#include "portal.h"
 
 namespace {
     // Variable Settings
@@ -69,10 +72,21 @@ bool setPidParameter(const char* name, double value) {
         return false;
     }
 
+    setTofPidParameter(name, value);
     return true;
 }
 
-void pidForward(double distance, bool isTof = false) {
+void formatPidState(char* dst, size_t size) {
+    snprintf(dst, size,
+             "PID_STATE,Kp_dist,%.2f,Ki_dist,%.2f,Kd_dist,%.2f,"
+             "Kp_angle,%.2f,Ki_angle,%.2f,Kd_angle,%.2f,"
+             "Kp_lat,%.2f,Kd_lat,%.2f,Kp_wall,%.2f,Kd_wall,%.2f",
+             Kp_dist, Ki_dist, Kd_dist,
+             Kp_angle, Ki_angle, Kd_angle,
+             Kp_lat, Kd_lat, Kp_wall, Kd_wall);
+}
+
+void pidForward(double distance, bool isTof) {
     if (isTof) {
         pidTofForward(distance);
         return;
@@ -131,6 +145,7 @@ void pidForward(double distance, bool isTof = false) {
 
 
     while (true) {
+        portalService();
         for(int i = 0; i < 3; i ++) {
             front();
             right();
@@ -358,7 +373,7 @@ void pidReverse(double distance) {
 
 
     while (true) {
-
+        portalService();
 
         double leftEnc  = abs(encLeft.read());
         double rightEnc = abs(encRight.read());
