@@ -1,4 +1,5 @@
 #include "ioexpander.h"
+#include "dashboard_serial.h"
 
 bool isSaving() {
     return bitRead(ioExpanderRead(), 1);

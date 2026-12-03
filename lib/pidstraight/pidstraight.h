@@ -15,8 +15,7 @@
 void pidForward(double distance, bool isTof = false); 
 void pidReverse(double distance);
 
-// Runtime tuning from Bluetooth dashboard
-bool setPidParameter(const char* name, double value);
+#include "pid_tuning.h"
 
 // left wall following logic
 /*  

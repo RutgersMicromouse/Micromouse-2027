@@ -1,6 +1,10 @@
+#include "robot_pins.h"
 #include "pidstraight.h"
 #include "pidstraighttof.h"
 #include "tof.h"
+#include "portal_state.h"
+
+#include <cstring>
 
 namespace {
     // Variable Settings
@@ -43,6 +47,32 @@ namespace {
     // const double OPENING_DELTA = 25;
 }
 
+bool setTofPidParameter(const char* name, double value) {
+    if (strcmp(name, "Kp_dist") == 0 && value >= 0 && value <= 15) {
+        Kp_dist = value;
+    } else if (strcmp(name, "Ki_dist") == 0 && value >= 0 && value <= 5) {
+        Ki_dist = value;
+    } else if (strcmp(name, "Kd_dist") == 0 && value >= 0 && value <= 5) {
+        Kd_dist = value;
+    } else if (strcmp(name, "Kp_angle") == 0 && value >= 0 && value <= 10) {
+        Kp_angle = value;
+    } else if (strcmp(name, "Ki_angle") == 0 && value >= 0 && value <= 5) {
+        Ki_angle = value;
+    } else if (strcmp(name, "Kd_angle") == 0 && value >= 0 && value <= 5) {
+        Kd_angle = value;
+    } else if (strcmp(name, "Kp_lat") == 0 && value >= 0 && value <= 10) {
+        Kp_lat = value;
+    } else if (strcmp(name, "Kd_lat") == 0 && value >= 0 && value <= 5) {
+        Kd_lat = value;
+    } else if (strcmp(name, "max_speed") == 0 && value >= 0 && value <= 255) {
+        max_speed = value;
+    } else {
+        return false;
+    }
+
+    return true;
+}
+
 void pidTofForward(double distance) {
     int goal_front_distance = -1;
     int possible_front_distance = front();
@@ -61,8 +91,8 @@ void pidTofForward(double distance) {
     goal_angle = identity_diag[closest_index];
 
 
-    // Serial1.print("  goal_angle:           "); Serial1.println(goal_angle);
-    // Serial1.print("  current angle:        "); Serial1.println(angle());
+    // Serial.print("  goal_angle:           "); Serial.println(goal_angle);
+    // Serial.print("  current angle:        "); Serial.println(angle());
 
 
     // Angle PID state
@@ -83,6 +113,7 @@ void pidTofForward(double distance) {
 
 
     while (true) {
+        portalService();
         // for(int i = 0; i < 3; i ++) {
         //     front();
         //     right();
@@ -94,7 +125,7 @@ void pidTofForward(double distance) {
                 if (state != 3) {
                     state++;
                 } else {
-                    Serial1.print("Start: "); Serial1.println(front());
+                    Serial.print("Start: "); Serial.println(front());
                     
 
                     int unnormalized_goal_front_distance = front() - distance;
@@ -103,7 +134,7 @@ void pidTofForward(double distance) {
 
                     goal_front_distance = distance_cells * 180 + 48;
 
-                    Serial1.print("Stop: "); Serial1.println(goal_front_distance);
+                    Serial.print("Stop: "); Serial.println(goal_front_distance);
                 }
             } else {
                 state = 0;
@@ -128,38 +159,38 @@ void pidTofForward(double distance) {
         //     //     digitalWrite(LED_BUILTIN, LOW); delay(200);
         //     // }
         //     // delay(1000);
-        //     // Serial1.println("STOP: encoder cutoff");
-        //     // Serial1.print("  avg_enc:    "); Serial1.println(avg_enc);
-        //     // Serial1.print("  overshoot:  "); Serial1.println(avg_enc - goal_distance);
-        //     // Serial1.print("  loops:      "); Serial1.println(loopCount);
+        //     // Serial.println("STOP: encoder cutoff");
+        //     // Serial.print("  avg_enc:    "); Serial.println(avg_enc);
+        //     // Serial.print("  overshoot:  "); Serial.println(avg_enc - goal_distance);
+        //     // Serial.print("  loops:      "); Serial.println(loopCount);
         //     setLeftPWM(-80); setRightPWM(-80);
         //     delay(25);
         //     setLeftPWM(0);   setRightPWM(0);
-        //     Serial1.println("Arrived");
+        //     Serial.println("Arrived");
         //     return;
         // }
 
 
         // ── Stop condition ─────────────────────────────────────────────────
         if (avg_enc <= goal_front_distance || abs(error_dist) < 5) {
-            // Serial1.println("STOP: target reached");
-            // Serial1.print("  avg_enc:    "); Serial1.println(avg_enc);
-            // Serial1.print("  error_dist: "); Serial1.println(error_dist);
-            // Serial1.print("  loops:      "); Serial1.println(loopCount);
+            // Serial.println("STOP: target reached");
+            // Serial.print("  avg_enc:    "); Serial.println(avg_enc);
+            // Serial.print("  error_dist: "); Serial.println(error_dist);
+            // Serial.print("  loops:      "); Serial.println(loopCount);
             setLeftPWM(-80); setRightPWM(-80);
             delay(25);
             setLeftPWM(0);   setRightPWM(0);
-            Serial1.print("Arrived"); Serial1.println(front());
+            Serial.print("Arrived"); Serial.println(front());
             return;
         }
 
 
         // ── Guard: wall too close ──────────────────────────────────────────
         if (front() > 0 && front() < 50 && t_now > t_old + 100000UL) { // only checks after .1 seconds
-            Serial1.println("STOP: front wall guard triggered");
-            Serial1.print("  front():    "); Serial1.println(front());
-            Serial1.print("  avg_enc:    "); Serial1.println(avg_enc);
-            Serial1.print("  error_dist: "); Serial1.println(error_dist);
+            Serial.println("STOP: front wall guard triggered");
+            Serial.print("  front():    "); Serial.println(front());
+            Serial.print("  avg_enc:    "); Serial.println(avg_enc);
+            Serial.print("  error_dist: "); Serial.println(error_dist);
             digitalWrite(LED_BUILTIN, HIGH);  delay(25);
             digitalWrite(LED_BUILTIN, LOW); delay(25);
             setLeftPWM(0); setRightPWM(0);
@@ -169,12 +200,12 @@ void pidTofForward(double distance) {
 
         // ── Guard: stall detection ─────────────────────────────────────────
         /*if (t_now > t_old + 5000000UL) {
-            Serial1.println(t_now);
-            Serial1.println(t_old + 5000000UL);
+            Serial.println(t_now);
+            Serial.println(t_old + 5000000UL);
             double dR = abs(encRight.read() - sampleRight);
             double dL = abs(encLeft.read()  - sampleLeft);
-            Serial1.print("  [stall check] dL="); Serial1.print(dL);
-            Serial1.print(" dR=");               Serial1.println(dR);
+            Serial.print("  [stall check] dL="); Serial.print(dL);
+            Serial.print(" dR=");               Serial.println(dR);
             if (dL < 20 && dR < 20) {
                 delay(1000);
                 for (int i = 0; i < 6; i++) {
@@ -182,7 +213,7 @@ void pidTofForward(double distance) {
                     digitalWrite(LED_BUILTIN, LOW); delay(200);
                 }
                 delay(1000);
-                Serial1.println("STOP: stall detected");
+                Serial.println("STOP: stall detected");
                 setLeftPWM(0); setRightPWM(0);
                 return;
             }
@@ -273,65 +304,65 @@ void pidTofForward(double distance) {
 
         // ── Print abs(error_dist) every 50ms ──────────────────────────────
         if (micros() - lastErrorPrint > 100000) {
-            // Serial1.print("Speed: "); Serial1.print(leftPWM); Serial1.print(" | "); Serial1.print(rightPWM);
-            // Serial1.print("  abs(error_dist): "); Serial1.print(abs(error_dist));
-            // Serial1.print("  avg_enc: ");         Serial1.println(avg_enc);
+            // Serial.print("Speed: "); Serial.print(leftPWM); Serial.print(" | "); Serial.print(rightPWM);
+            // Serial.print("  abs(error_dist): "); Serial.print(abs(error_dist));
+            // Serial.print("  avg_enc: ");         Serial.println(avg_enc);
             
-            // Serial1.print("front=");
-            // Serial1.print(front());
+            // Serial.print("front=");
+            // Serial.print(front());
 
-            // Serial1.print(" goal=");
-            // Serial1.print(goal_front_distance);
+            // Serial.print(" goal=");
+            // Serial.print(goal_front_distance);
 
-            // Serial1.print(" errDist=");
-            // Serial1.print(error_dist);
+            // Serial.print(" errDist=");
+            // Serial.print(error_dist);
 
-            // Serial1.print(" distOut=");
-            // Serial1.print(distOut);
+            // Serial.print(" distOut=");
+            // Serial.print(distOut);
 
-            // Serial1.print(" base=");
-            // Serial1.print(basePWM);
+            // Serial.print(" base=");
+            // Serial.print(basePWM);
 
-            // Serial1.print(" latErr=");
-            // Serial1.print(lateral_error);
+            // Serial.print(" latErr=");
+            // Serial.print(lateral_error);
 
-            // Serial1.print(" latOut=");
-            // Serial1.print(lateralOut);
+            // Serial.print(" latOut=");
+            // Serial.print(lateralOut);
 
-            // Serial1.print(" angle=");
-            // Serial1.print(angle());
+            // Serial.print(" angle=");
+            // Serial.print(angle());
 
-            // Serial1.print(" goalAngle=");
-            // Serial1.print(goal_angle);
+            // Serial.print(" goalAngle=");
+            // Serial.print(goal_angle);
 
-            // Serial1.print(" errAngle=");
-            // Serial1.print(error_angle);
+            // Serial.print(" errAngle=");
+            // Serial.print(error_angle);
 
-            // Serial1.print(" angleOut=");
-            // Serial1.print(angleOut);
+            // Serial.print(" angleOut=");
+            // Serial.print(angleOut);
 
-            // Serial1.print(" L=");
-            // Serial1.print(leftPWM);
+            // Serial.print(" L=");
+            // Serial.print(leftPWM);
 
-            // Serial1.print(" R=");
-            // Serial1.println(rightPWM);
+            // Serial.print(" R=");
+            // Serial.println(rightPWM);
 
             lastErrorPrint = micros();
         }
 
         // ── Throttled full debug every 500 loops ───────────────────────────
         if (loopCount % 500 == 0) {
-            Serial1.println("--- loop ---");
-            Serial1.print("  loop#:       "); Serial1.println(loopCount);
-            Serial1.print("  avg_enc:     "); Serial1.println(avg_enc);
-            Serial1.print("  error_dist:  "); Serial1.println(error_dist);
-            Serial1.print("  distOut:     "); Serial1.println(distOut);
-            Serial1.print("  basePWM:     "); Serial1.println(basePWM);
-            Serial1.print("  error_angle: "); Serial1.println(error_angle);
-            Serial1.print("  angleOut:    "); Serial1.println(angleOut);
-            Serial1.print("  leftPWM:     "); Serial1.println(leftPWM);
-            Serial1.print("  rightPWM:    "); Serial1.println(rightPWM);
-            Serial1.print("  front():     "); Serial1.println(front());
+            Serial.println("--- loop ---");
+            Serial.print("  loop#:       "); Serial.println(loopCount);
+            Serial.print("  avg_enc:     "); Serial.println(avg_enc);
+            Serial.print("  error_dist:  "); Serial.println(error_dist);
+            Serial.print("  distOut:     "); Serial.println(distOut);
+            Serial.print("  basePWM:     "); Serial.println(basePWM);
+            Serial.print("  error_angle: "); Serial.println(error_angle);
+            Serial.print("  angleOut:    "); Serial.println(angleOut);
+            Serial.print("  leftPWM:     "); Serial.println(leftPWM);
+            Serial.print("  rightPWM:    "); Serial.println(rightPWM);
+            Serial.print("  front():     "); Serial.println(front());
         }
 
 
@@ -344,7 +375,7 @@ void pidTofForward(double distance) {
 
 
 void pidTofForwardLeftWallFollow() {
-    Serial1.println("=== pidForwardLeftWallFollow START ===");
+    Serial.println("=== pidForwardLeftWallFollow START ===");
 
 
     double goal_angle;
@@ -361,8 +392,8 @@ void pidTofForwardLeftWallFollow() {
     goal_angle = identity_diag[closest_index];
 
 
-    Serial1.print("  goal_angle:    "); Serial1.println(goal_angle);
-    Serial1.print("  current angle: "); Serial1.println(angle());
+    Serial.print("  goal_angle:    "); Serial.println(goal_angle);
+    Serial.print("  current angle: "); Serial.println(angle());
 
 
     double t_old             = micros();
@@ -385,21 +416,22 @@ void pidTofForwardLeftWallFollow() {
 
 
     while (true) {
+        portalService();
         loopCount++;
 
 
         // ── Print every 50ms ───────────────────────────────────────────────
         if (micros() - lastErrorPrint > 50000) {
-            Serial1.print("  [wallfollow] front(): "); Serial1.print(front());
-            Serial1.print("  leftWall(): ");          Serial1.print(leftWall());
-            Serial1.print("  angle(): ");             Serial1.println(angle());
+            Serial.print("  [wallfollow] front(): "); Serial.print(front());
+            Serial.print("  leftWall(): ");          Serial.print(leftWall());
+            Serial.print("  angle(): ");             Serial.println(angle());
             lastErrorPrint = micros();
         }
 
 
         if (!leftWall()) {
-            Serial1.println("STOP: left wall gone");
-            Serial1.print("  loops="); Serial1.println(loopCount);
+            Serial.println("STOP: left wall gone");
+            Serial.print("  loops="); Serial.println(loopCount);
             delay(10);
             setLeftPWM(0); setRightPWM(0);
             return;
@@ -409,10 +441,10 @@ void pidTofForwardLeftWallFollow() {
         if (micros() > sampleTime + 100000UL) {
             double dR = abs(encRight.read() - sampleRight);
             double dL = abs(encLeft.read()  - sampleLeft);
-            Serial1.print("  [stall check] dL="); Serial1.print(dL);
-            Serial1.print(" dR=");               Serial1.println(dR);
+            Serial.print("  [stall check] dL="); Serial.print(dL);
+            Serial.print(" dR=");               Serial.println(dR);
             if (dL < 2 || dR < 2) {
-                Serial1.println("STOP: stall detected");
+                Serial.println("STOP: stall detected");
                 setLeftPWM(0); setRightPWM(0);
                 return;
             }
@@ -423,8 +455,8 @@ void pidTofForwardLeftWallFollow() {
 
 
         if (front() > 0 && front() < 60) {
-            Serial1.println("STOP: front wall");
-            Serial1.print("  front()="); Serial1.println(front());
+            Serial.println("STOP: front wall");
+            Serial.print("  front()="); Serial.println(front());
             setLeftPWM(0); setRightPWM(0);
             return;
         }

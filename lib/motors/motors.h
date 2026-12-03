@@ -1,15 +1,26 @@
 #pragma once
 
-#include <Motoron.h>
-#include <Encoder.h>
+#include <ESP32Encoder.h>
 
-// call encLeft.read() and encRight.read() to get encoder values
+// Same read()/write() calls the rest of the firmware used with the Teensy Encoder library.
+class Encoder {
+public:
+    Encoder(int pinA, int pinB);
+    void begin();
+    long read();
+    void write(long value);
+
+private:
+    int pinA_;
+    int pinB_;
+    ESP32Encoder device_;
+};
+
 extern Encoder encLeft;
 extern Encoder encRight;
 
 void motorSetup();
 
-// Removed IRAM_ATTR because Teensy doesn't use that macro
 void updateRightEncoder();
 void updateLeftEncoder();
 

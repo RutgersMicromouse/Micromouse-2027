@@ -1,5 +1,12 @@
 # Micromouse-2027
 
+## CHEESIEEE
+Upload code to Micromouse Bot to allow it to run
+To help with debugging, connect to the WiFi network and the correct password
+
+Terminal Line commands (cd project/path/paste/here):
+python3 tools/preview_dashboard.py (Allows you to see preview of website)
+
 ## introduction
 
 This is the official repository for micromouse bots. 

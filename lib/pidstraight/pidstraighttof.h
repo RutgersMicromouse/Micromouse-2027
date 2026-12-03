@@ -12,7 +12,10 @@
 #include "ioexpander.h"
 
 // use PID to drive forward in mm
-void pidTofForward(double distance); 
+void pidTofForward(double distance);
+
+// Same names and ranges as setPidParameter. Unknown names return false.
+bool setTofPidParameter(const char* name, double value); 
 
 // left wall following logic
 /*  
