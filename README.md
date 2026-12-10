@@ -6,6 +6,8 @@ To help with debugging, connect to the WiFi network and the correct password
 
 Terminal Line commands (cd project/path/paste/here):
 python3 tools/preview_dashboard.py (Allows you to see preview of website)
+website link: http://127.0.0.1:8080
+
 
 ## introduction
 

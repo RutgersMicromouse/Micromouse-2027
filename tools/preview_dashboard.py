@@ -148,10 +148,11 @@ LINES = [
     "BOOT OK",
     "IMU SETUP DONE",
     "MOTOR SETUP DONE",
+    "TOF SETUP front=OK left=FAIL right=OK",
+    "DBG TOF Left: model=0xFFFF expected=0xEACC I2C=2 NACK addr",
+    "DBG TOF Left: init=FAILED I2C=2 NACK addr",
     "Preview mode: this data is not from the robot",
 ]
-NEXT_ID = len(LINES) + 1
-LAST_LOG = 0.0
 LOCK = threading.Lock()
 
 CONSOLE_HELP = """\
@@ -162,7 +163,8 @@ Type a dashboard line and press Enter. quit leaves this prompt.
   GRAPH_EDGE,<from>,<to>,<cost>
   BOT_STATE,<x>,<y>,<yaw>,<heading 0-3>,<node>
   Left|<mm>    Front|<mm>    Right|<mm>
-  any other text is a serial log line
+  DBG <text> goes to the debug log
+  any other text is a checkpoint log line
 """
 
 
@@ -251,20 +253,12 @@ def persist_pid(name, value):
 
 
 def push_line(text):
-    global NEXT_ID
     with LOCK:
         LINES.append(text)
-        NEXT_ID += 1
 
 
 def live_lines():
-    global NEXT_ID, LAST_LOG
-    now = time.time()
-    if now - LAST_LOG >= 2:
-        LAST_LOG = now
-        # LINES.append(f"Preview log {time.strftime('%H:%M:%S')}")
-        NEXT_ID += 1
-    return NEXT_ID - 1
+    return len(LINES)
 
 
 class PreviewHandler(BaseHTTPRequestHandler):

@@ -42,13 +42,17 @@
 
 1. Create a folder dedicated to the micromouse repository
     ```sh
-    ssh -T git@github.com
+    mkdir <file-path>
     ```
 2. Make sure to find where the folder is
     - It should be called "Micromouse-2026"
 3. When you want to work in that folder, you need to change the directory within the terminal to it.
     ```sh
     cd <file-path>
+    ```
+4. Clone Repository into Folder
+    ```sh
+    git clone -b <release/bot-name> git@github.com:RutgersMicromouse/Micromouse-2027.git .
     ```
 
 ## Making Changes to Bot's Remote Repository
@@ -57,7 +61,7 @@
 
 1. Switch to correct micromouse branch
     ```sh
-    git checkout <bot-name>
+    git checkout <release/bot-name>
     ```
     If this has an error (invalid path), then you must do this before redoing this step:
     ```sh
@@ -84,7 +88,7 @@
     git commit
     ```
     - This commits everything ins taging area with a message. Messages should be detailed. If it is one sentence message, you can use `-m "message"`.
-    - WARNING: To actually get this accepted by the Micromouse Repository, a log number (ex. #45) needs to be included. This log number should reference an [issue](https://github.com/RutgersMicromouse/Micromouse-2026/issues).
+    - WARNING: To actually get this accepted by the Micromouse Repository, a log number (ex. #45) needs to be included. This log number should reference an [issue](https://github.com/RutgersMicromouse/Micromouse-2027/issues).
 3. Commit VIM
     * A VIM would pop up and is different from the regular terminal commands. Anything in hashtags is not part of the VIM. Use the empty space at the top to write the message that you want. Hit enter if you want to write on a new line (recommended to make the commit more detailed). Look at the VIM guide at the bottom for ways to exit VIM.
 4. Sending changes from Local Directory to Remote Repository
@@ -135,7 +139,7 @@
 
 1. To view commit history
     ```sh
-    git log
+    git log --oneline
     ```
 2. To view what branch you are on
     ```sh
@@ -154,7 +158,7 @@
     ```sh
     :qa!
     ```
-    This quits (!) all (a) of it and forces (!) it even if there are unsaved changes.
+    This quits (q) all (a) of it and forces (!) it even if there are unsaved changes.
     ```sh
     :wq
     ```

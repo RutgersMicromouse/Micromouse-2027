@@ -44,8 +44,12 @@ struct RingLine {
     char text[RING_LEN];
 };
 static RingLine ring[RING_MAX];
+static RingLine debugRing[RING_MAX];
 static uint32_t ringSeq = 0;
 static uint16_t ringHead = 0;
+static uint16_t ringCount = 0;
+static uint16_t debugHead = 0;
+static uint16_t debugCount = 0;
 
 static WebServer server(80);
 
@@ -103,10 +107,11 @@ static void rememberGraph(const char *line) {
     graphCount++;
 }
 
-static void pushRing(const char *line) {
+static void pushLine(RingLine *store, uint16_t &head, uint16_t &count, const char *line) {
     uint32_t id = ++ringSeq;
-    RingLine &slot = ring[ringHead % RING_MAX];
-    ringHead++;
+    RingLine &slot = store[head % RING_MAX];
+    head++;
+    if (count < RING_MAX) count++;
     slot.id = id;
     copyText(slot.text, RING_LEN, line);
 }
@@ -121,10 +126,11 @@ static bool cleanLine(const char *line, char *clean, size_t size) {
     return n > 0;
 }
 
-static void recordLine(const char *clean) {
+static void recordLine(const char *line) {
     portENTER_CRITICAL(&statusMux);
-    rememberGraph(clean);
-    pushRing(clean);
+    rememberGraph(line);
+    if (startsWith(line, "DBG ")) pushLine(debugRing, debugHead, debugCount, line);
+    else pushLine(ring, ringHead, ringCount, line);
     portEXIT_CRITICAL(&statusMux);
 }
 
@@ -208,25 +214,41 @@ static void sendFeedLine(const char *text) {
     server.sendContent("\n");
 }
 
+static void sendLogged(const RingLine *snap, uint32_t filled, uint32_t oldest, uint32_t after) {
+    char tagged[RING_LEN + 16];
+    for (uint32_t i = 0; i < filled; i++) {
+        const RingLine &line = snap[(oldest + i) % RING_MAX];
+        if (line.id == 0 || line.id <= after || startsWith(line.text, "GRAPH_")) continue;
+        snprintf(tagged, sizeof(tagged), "@%lu %s", (unsigned long)line.id, line.text);
+        sendFeedLine(tagged);
+    }
+}
+
 static void handleLines() {
     uint32_t after = 0;
     if (server.hasArg("after")) after = strtoul(server.arg("after").c_str(), nullptr, 10);
 
     static char graphSnap[GRAPH_MAX][GRAPH_LEN];
     static RingLine ringSnap[RING_MAX];
+    static RingLine debugSnap[RING_MAX];
     int graphSnapCount = 0;
     uint32_t seq = 0;
     uint32_t filled = 0;
     uint32_t oldest = 0;
+    uint32_t debugFilled = 0;
+    uint32_t debugOldest = 0;
     PortalStatus copy;
 
     portENTER_CRITICAL(&statusMux);
     graphSnapCount = graphCount;
     memcpy(graphSnap, graphStore, sizeof(graphSnap));
     memcpy(ringSnap, ring, sizeof(ringSnap));
+    memcpy(debugSnap, debugRing, sizeof(debugSnap));
     seq = ringSeq;
-    filled = ringSeq < RING_MAX ? ringSeq : RING_MAX;
-    oldest = ringSeq < RING_MAX ? 0 : (ringHead % RING_MAX);
+    filled = ringCount;
+    oldest = ringCount < RING_MAX ? 0 : (ringHead % RING_MAX);
+    debugFilled = debugCount;
+    debugOldest = debugCount < RING_MAX ? 0 : (debugHead % RING_MAX);
     copy = status;
     portEXIT_CRITICAL(&statusMux);
 
@@ -238,24 +260,12 @@ static void handleLines() {
     snprintf(header, sizeof(header), "#%lu", (unsigned long)seq);
     sendFeedLine(header);
 
-    char tagged[RING_LEN + 16];
     if (after == 0) {
         sendFeedLine("GRAPH_RESET");
         for (int i = 0; i < graphSnapCount; i++) sendFeedLine(graphSnap[i]);
-        for (uint32_t i = 0; i < filled; i++) {
-            const RingLine &line = ringSnap[(oldest + i) % RING_MAX];
-            if (line.id == 0 || startsWith(line.text, "GRAPH_")) continue;
-            snprintf(tagged, sizeof(tagged), "@%lu %s", (unsigned long)line.id, line.text);
-            sendFeedLine(tagged);
-        }
-    } else {
-        for (uint32_t i = 0; i < filled; i++) {
-            const RingLine &line = ringSnap[(oldest + i) % RING_MAX];
-            if (line.id <= after || startsWith(line.text, "GRAPH_")) continue;
-            snprintf(tagged, sizeof(tagged), "@%lu %s", (unsigned long)line.id, line.text);
-            sendFeedLine(tagged);
-        }
     }
+    sendLogged(ringSnap, filled, oldest, after);
+    sendLogged(debugSnap, debugFilled, debugOldest, after);
 
     char line[80];
     if (copy.leftMm >= 0) {

@@ -7,7 +7,8 @@ void startRobotPortal();
 void portalPublish(int leftMm, int frontMm, int rightMm, double yawDeg,
                    int nodeId, int x, int y, int heading);
 
-// One dashboard line, such as GRAPH_NODE or a serial-log message.
+// One dashboard line, such as GRAPH_NODE or a checkpoint message.
+// A line that starts with "DBG " is shown in the debug log instead.
 // Also printed on the USB serial port.
 void portalLog(const char *line);
 

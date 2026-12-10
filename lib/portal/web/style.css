@@ -151,6 +151,10 @@ section {
     font-size: 1rem;
 }
 
+.log-display h2 {
+    margin: 0;
+}
+
 .graph-view-controls {
     display: flex;
     align-items: center;
@@ -394,8 +398,16 @@ section {
     grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-#Serial {
+.log-column {
     grid-area: serial;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.log-display {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 6px;
@@ -555,9 +567,13 @@ button {
         min-height: 240px;
     }
 
-    #Serial {
+    .log-column {
+        grid-template-rows: auto auto;
+    }
+
+    .log-display {
         padding: 12px;
-        grid-template-rows: auto 220px auto;
+        grid-template-rows: auto 180px auto;
     }
 
     .log-display h2,
@@ -565,8 +581,8 @@ button {
         font-size: 1rem;
     }
 
-    #Serial .log {
-        height: 220px;
+    .log-display .log {
+        height: 180px;
         padding: 12px;
         font-size: 0.9rem;
     }

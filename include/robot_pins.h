@@ -10,10 +10,10 @@
 #define PIN_I2C_SDA 8
 #define PIN_I2C_SCL 9
 
-// VL53L1X XSHUT. Front = P4, left = P6, right = P5.
+// VL53L1X XSHUT. Front = GPIO4, right = GPIO1, left = GPIO5.
 #define PIN_TOF_FRONT_XSHUT 4
-#define PIN_TOF_LEFT_XSHUT  5
 #define PIN_TOF_RIGHT_XSHUT 1
+#define PIN_TOF_LEFT_XSHUT  5
 
 // Quadrature encoders. A/B follow LEN1/LEN2 and REN1/REN2.
 // Swap a pair in this file if that wheel counts backward.

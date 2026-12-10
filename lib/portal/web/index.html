@@ -130,11 +130,18 @@
         </div>
 
         <div class="workspace-grid">
-            <section class="log-display" id="Serial">
-                <h2>Serial</h2>
-                <pre class="log" id="serial-log">Waiting for robot data...</pre>
-                <button class="clear" id="serial-log-clear">Clear</button>
-            </section>
+            <div class="log-column">
+                <section class="log-display" id="Checkpoints">
+                    <h2>Checkpoints</h2>
+                    <pre class="log" id="checkpoint-log">Waiting for robot data...</pre>
+                    <button class="clear" type="button">Clear</button>
+                </section>
+                <section class="log-display" id="Debug">
+                    <h2>Debug</h2>
+                    <pre class="log" id="debug-log">Waiting for debug data...</pre>
+                    <button class="clear" type="button">Clear</button>
+                </section>
+            </div>
 
             <section class="graph-panel">
                 <h2>Maze Graph</h2>
