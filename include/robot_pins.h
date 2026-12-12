@@ -41,7 +41,7 @@
 #ifdef LED_BUILTIN
 #undef LED_BUILTIN
 #endif
-#define LED_BUILTIN PIN_LED_GREEN
+#define LED_BUILTIN PIN_LED_RED
 
 // After this, Serial.print in this file's translation unit also feeds the website.
 #include "dashboard_serial.h"

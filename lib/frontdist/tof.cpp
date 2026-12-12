@@ -51,40 +51,40 @@ static void probeAddress(const char* name, uint8_t addr) {
     Wire.beginTransmission(addr);
     uint8_t err = Wire.endTransmission();
     debugLine(String("TOF ") + name + ": probe 0x" + String(addr, HEX) +
-              " " + i2cStatusText(err));
+        " " + i2cStatusText(err));
 }
 
 static bool initSensor(VL53L1X &sensor, uint8_t address, const char* name) {
     debugLine(String("TOF ") + name + ": begin init, default=0x29, target=0x" +
-              String(address, HEX));
+        String(address, HEX));
     sensor.setBus(&Wire);
     sensor.setTimeout(500);
 
     uint16_t model = sensor.readReg16Bit(VL53L1X::IDENTIFICATION__MODEL_ID);
     debugLine(String("TOF ") + name + ": model=0x" + String(model, HEX) +
-              " expected=0xEACC I2C=" + String(sensor.last_status) +
-              " " + i2cStatusText(sensor.last_status));
+        " expected=0xEACC I2C=" + String(sensor.last_status) +
+        " " + i2cStatusText(sensor.last_status));
 
     bool ok = sensor.init();
     debugLine(String("TOF ") + name + ": init=" + String(ok ? "OK" : "FAILED") +
-              " I2C=" + String(sensor.last_status) + " " + i2cStatusText(sensor.last_status));
+        " I2C=" + String(sensor.last_status) + " " + i2cStatusText(sensor.last_status));
 
     if (ok) {
         sensor.setAddress(address);
         debugLine(String("TOF ") + name + ": address=0x" + String(sensor.getAddress(), HEX) +
-                  " I2C=" + String(sensor.last_status));
+            " I2C=" + String(sensor.last_status));
 
         bool modeOk = sensor.setDistanceMode(VL53L1X::Short);
         bool timingOk = sensor.setMeasurementTimingBudget(20000);
         debugLine(String("TOF ") + name + ": short=" + String(modeOk ? "OK" : "FAILED") +
-                  " timing=" + String(timingOk ? "OK" : "FAILED") +
-                  " I2C=" + String(sensor.last_status));
+            " timing=" + String(timingOk ? "OK" : "FAILED") +
+            " I2C=" + String(sensor.last_status));
 
         sensor.startContinuous(25);
         debugLine(String("TOF ") + name + ": ranging started, period=25ms");
     } else {
         debugLine(String("TOF ") + name +
-                  ": init failed. 0x0000 or 0xFFFF means the sensor did not answer");
+            ": init failed. 0x0000 or 0xFFFF means the sensor did not answer");
         probeAddress(name, 0x29);
         probeAddress(name, address);
     }
@@ -108,19 +108,19 @@ void tofSetup() {
     digitalWrite(PIN_FRONT_XSHUT, HIGH);
     delay(100);
     debugLine(String("TOF Front: XSHUT GPIO") + PIN_FRONT_XSHUT +
-              " level=" + digitalRead(PIN_FRONT_XSHUT));
+        " level=" + digitalRead(PIN_FRONT_XSHUT));
     frontDebug.ready = initSensor(tofFront, 0x30, "Front");
 
     digitalWrite(PIN_LEFT_XSHUT, HIGH);
     delay(100);
     debugLine(String("TOF Left: XSHUT GPIO") + PIN_LEFT_XSHUT +
-              " level=" + digitalRead(PIN_LEFT_XSHUT));
+        " level=" + digitalRead(PIN_LEFT_XSHUT));
     leftDebug.ready = initSensor(tofLeft, 0x32, "Left");
 
     digitalWrite(PIN_RIGHT_XSHUT, HIGH);
     delay(100);
     debugLine(String("TOF Right: XSHUT GPIO") + PIN_RIGHT_XSHUT +
-              " level=" + digitalRead(PIN_RIGHT_XSHUT));
+        " level=" + digitalRead(PIN_RIGHT_XSHUT));
     rightDebug.ready = initSensor(tofRight, 0x34, "Right");
 
     uint32_t now = millis();
@@ -128,8 +128,8 @@ void tofSetup() {
     leftDebug.lastSampleMs = now;
     rightDebug.lastSampleMs = now;
     Serial.println(String("TOF SETUP front=") + (frontDebug.ready ? "OK" : "FAIL") +
-                   " left=" + (leftDebug.ready ? "OK" : "FAIL") +
-                   " right=" + (rightDebug.ready ? "OK" : "FAIL"));
+        " left=" + (leftDebug.ready ? "OK" : "FAIL") +
+        " right=" + (rightDebug.ready ? "OK" : "FAIL"));
 }
 
 int16_t readSensor(VL53L1X &sensor, int16_t &last, SensorDebugState &debugState, const char* name) {
