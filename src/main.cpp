@@ -10,6 +10,7 @@
 #include "graph.h"
 #include "explorer.h"
 #include "portal.h"
+#include "debugleds.h"
 
 
 MazeGraph graph;
@@ -97,24 +98,23 @@ void setup() {
     disableCore0WDT();
     disableCore1WDT();
 
+    ledSetup();
     pinMode(LED_BUILTIN, OUTPUT);
     Serial.begin(115200);
     delay(200);
     startRobotPortal();
     delay(800);
 
-    for (int i = 0; i < 4; i++) {
-        digitalWrite(LED_BUILTIN, LOW);  delay(250);
-        digitalWrite(LED_BUILTIN, HIGH); delay(250);
-    }
-    digitalWrite(LED_BUILTIN, LOW);
+
+    startLedGreenTask(2, 500, .5);
+    startLedBlueTask(20, 500, .5);
     portalLog("LED TEST DONE");
 
     portalLog("BOOT OK");
     portalLog("GRAPH_RESET");
     char nodeLine[64];
     snprintf(nodeLine, sizeof(nodeLine), "GRAPH_NODE,%d,%d,%d",
-             explorer.state.current_node_id, explorer.state.x, explorer.state.y);
+        explorer.state.current_node_id, explorer.state.x, explorer.state.y);
     portalLog(nodeLine);
 
     
@@ -143,8 +143,8 @@ void setup() {
         if (millis() - lastPortalMs >= 100) {
             lastPortalMs = millis();
             portalPublish(left(), front_dist, right(), angle(),
-                          explorer.state.current_node_id, explorer.state.x, explorer.state.y,
-                          static_cast<int>(explorer.state.heading));
+                explorer.state.current_node_id, explorer.state.x, explorer.state.y,
+                static_cast<int>(explorer.state.heading));
         }
         if(front_dist < maxHandDistance && front_dist > 0 && t_current > t_buffer + 300000UL) {
             t_buffer = micros();
@@ -204,8 +204,8 @@ int idx = 0;
 
 void loop() {
     portalPublish(left(), front(), right(), angle(),
-                  explorer.state.current_node_id, explorer.state.x, explorer.state.y,
-                  static_cast<int>(explorer.state.heading));
+        explorer.state.current_node_id, explorer.state.x, explorer.state.y,
+        static_cast<int>(explorer.state.heading));
     delay(200);
     distancePrint();
 }

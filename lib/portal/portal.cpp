@@ -176,7 +176,7 @@ void portalService() {
 }
 
 void portalPublish(int leftMm, int frontMm, int rightMm, double yawDeg,
-                   int nodeId, int x, int y, int heading) {
+        int nodeId, int x, int y, int heading) {
     if (heading < 0 || heading > 3) heading = 0;
     int yawTenths = (int)lround(yawDeg * 10.0);
 
@@ -281,7 +281,7 @@ static void handleLines() {
         sendFeedLine(line);
     }
     snprintf(line, sizeof(line), "BOT_STATE,%d,%d,%.1f,%d,%d",
-             copy.x, copy.y, copy.yawTenths / 10.0, copy.heading, copy.nodeId);
+        copy.x, copy.y, copy.yawTenths / 10.0, copy.heading, copy.nodeId);
     sendFeedLine(line);
     char pidLine[192];
     formatPidState(pidLine, sizeof(pidLine));
@@ -289,12 +289,16 @@ static void handleLines() {
     server.sendContent("");
 }
 
+/**
+ * Applies one SET,name,value PID command from POST /command.
+ */
 static void handleCommand() {
     if (!server.hasArg("line")) {
         server.send(400, "text/plain", "missing");
         return;
     }
 
+    // Checks the first part of the command to know if it is valid
     String body = server.arg("line");
     body.trim();
     int first = body.indexOf(',');
@@ -304,12 +308,14 @@ static void handleCommand() {
         return;
     }
 
+    // Applies the second part of the command 
     String name = body.substring(first + 1, second);
     String valueText = body.substring(second + 1);
     char *end = nullptr;
     double value = strtod(valueText.c_str(), &end);
     if (end == valueText.c_str() || *end != '\0' || !isfinite(value) ||
-        !setPidParameter(name.c_str(), value)) {
+        !setPidParameter(name.c_str(), value) // Gateway from the portal to the ESP32 maze solving files
+        ) {
         server.send(400, "text/plain", "rejected");
         return;
     }
